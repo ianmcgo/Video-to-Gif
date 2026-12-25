@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video to GIF</title>
+<style>
+:root{--bg:#04070e;--panel:#0a1526;--line:#1d3a5e;--cy:#3ee8ff;--cy2:#1b8fb0;--gold:#f2c14e;--txt:#cfe9ff;--dim:#5f7d9e;--bad:#ff6b5e}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:"Segoe UI",Roboto,Arial,sans-serif;color:var(--txt);background:radial-gradient(ellipse at 50% -10%,#0f2440 0%,#06101e 45%,#02050a 100%);display:flex;justify-content:center;padding:28px 16px}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(1px 1px at 20% 30%,#9fd8ff55,transparent),radial-gradient(1px 1px at 70% 60%,#9fd8ff44,transparent),radial-gradient(1px 1px at 40% 80%,#9fd8ff33,transparent),radial-gradient(1.5px 1.5px at 85% 15%,#9fd8ff55,transparent);background-size:300px 300px,420px 420px,360px 360px,500px 500px;opacity:.6}
+main{position:relative;width:100%;max-width:900px;display:grid;gap:18px}
+header{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:10px}
+h1{margin:0;font-size:1.35rem;letter-spacing:.28em;text-transform:uppercase;color:var(--gold);text-shadow:0 0 12px #f2c14e55}
+.sub{font-size:.72rem;letter-spacing:.22em;color:var(--dim);text-transform:uppercase}
+.panel{position:relative;background:linear-gradient(180deg,#0f1f36,#070f1d);border:1px solid var(--line);padding:18px 18px 16px;display:grid;gap:14px;clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px),0 16px);box-shadow:inset 0 0 0 1px #0a1a2e,0 0 24px #0008}
+.panel::before{content:"";position:absolute;left:0;top:0;width:3px;height:42px;background:var(--cy);box-shadow:0 0 10px var(--cy)}
+.ph{display:flex;align-items:center;gap:10px;font-size:.74rem;letter-spacing:.22em;text-transform:uppercase;color:var(--cy)}
+.ph b{color:var(--gold);font-weight:700}
+.ph::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+label{display:grid;gap:6px;font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+input[type=number],input[type=file]{background:#030811;color:var(--cy);border:1px solid var(--line);padding:9px 10px;font:inherit;font-size:.95rem;letter-spacing:.04em;outline:none;transition:box-shadow .15s,border-color .15s}
+input[type=number]:focus{border-color:var(--cy);box-shadow:0 0 0 1px var(--cy),0 0 12px #3ee8ff44}
+input[type=file]{color:var(--txt);text-transform:none;letter-spacing:0;font-size:.85rem}
+input[type=file]::file-selector-button{background:#12304d;color:var(--cy);border:1px solid var(--cy2);padding:6px 12px;margin-right:12px;cursor:pointer;font:inherit;text-transform:uppercase;letter-spacing:.12em;font-size:.7rem}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;background:#030811;border:1px solid var(--line);margin:8px 0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:18px;background:var(--gold);box-shadow:0 0 10px var(--gold);cursor:pointer;clip-path:polygon(0 0,100% 0,100% 70%,50% 100%,0 70%)}
+input[type=range]::-moz-range-thumb{width:14px;height:18px;background:var(--gold);border:0;border-radius:0;box-shadow:0 0 10px var(--gold)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.viewport{position:relative;background:#000;border:1px solid var(--line)}
+.viewport::before,.viewport::after{content:"";position:absolute;width:18px;height:18px;border-color:var(--cy);border-style:solid;z-index:2;pointer-events:none}
+.viewport::before{left:-1px;top:-1px;border-width:2px 0 0 2px}
+.viewport::after{right:-1px;bottom:-1px;border-width:0 2px 2px 0}
+#video{display:block;width:100%;background:#000}
+#video[hidden]{display:none}
+.empty{padding:38px 12px;text-align:center;font-size:.8rem;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);border:1px dashed var(--line)}
+.empty.hide{display:none}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn,button{position:relative;font:inherit;font-size:.78rem;letter-spacing:.2em;text-transform:uppercase;color:var(--cy);background:linear-gradient(180deg,#16304e,#0b1b2f);border:1px solid var(--cy2);padding:11px 18px;cursor:pointer;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);transition:box-shadow .15s,color .15s,background .15s;text-decoration:none;display:inline-block}
+.btn:hover:not(:disabled),button:hover:not(:disabled){box-shadow:0 0 14px #3ee8ff77;color:#fff}
+.btn.secondary,button.secondary{color:var(--dim);border-color:var(--line);font-size:.66rem;padding:9px 12px}
+.btn.secondary:hover:not(:disabled),button.secondary:hover:not(:disabled){color:var(--cy);border-color:var(--cy2)}
+button:disabled{opacity:.35;cursor:default}
+#make{color:#1a1204;background:linear-gradient(180deg,#ffd978,#c8912a);border-color:var(--gold);font-weight:700;box-shadow:0 0 16px #f2c14e44}
+#make:hover:not(:disabled){color:#000;box-shadow:0 0 22px #f2c14eaa;background:linear-gradient(180deg,#ffe39a,#d9a13a)}
+.kbd{display:inline-block;margin-left:8px;padding:1px 6px;border:1px solid var(--dim);color:var(--dim);font-size:.65rem;letter-spacing:.05em}
+.bar{height:14px;background:repeating-linear-gradient(90deg,#030811 0 10px,transparent 10px 12px);border:1px solid var(--line);overflow:hidden}
+#bar{height:100%;width:0;background:linear-gradient(90deg,var(--cy2),var(--cy));box-shadow:0 0 12px var(--cy);transition:width .2s}
+.log{font-family:Consolas,"Courier New",monospace;font-size:.82rem;color:var(--cy);min-height:1.2em;letter-spacing:.02em}
+.log::before{content:"> ";color:var(--gold)}
+#info{font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+#resultPanel .banner{font-size:.85rem;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);text-shadow:0 0 12px #f2c14e88;border-bottom:1px solid var(--line);padding-bottom:8px}
+img#out{display:block;max-width:100%;margin:0 auto;border:1px solid var(--cy2);box-shadow:0 0 22px #3ee8ff33;background:#000}
+#size{font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.timeline{display:grid;gap:8px}
+.timeline[hidden]{display:none}
+.tl-track{position:relative;height:40px;background:repeating-linear-gradient(90deg,#030811 0 9px,#0a1a2c 9px 10px);border:1px solid var(--line);cursor:pointer;user-select:none;touch-action:none}
+.tl-range{position:absolute;top:0;bottom:0;background:linear-gradient(180deg,#f2c14e33,#f2c14e11);border-left:2px solid var(--gold);border-right:2px solid var(--gold);box-shadow:inset 0 0 14px #f2c14e33;pointer-events:none}
+.tl-head{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--cy);box-shadow:0 0 8px var(--cy);pointer-events:none}
+.tl-handle{position:absolute;top:-5px;bottom:-5px;width:16px;margin-left:-8px;background:var(--gold);box-shadow:0 0 10px var(--gold);cursor:ew-resize;clip-path:polygon(0 0,100% 0,100% 85%,50% 100%,0 85%)}
+.tl-times{display:flex;justify-content:space-between;font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+#tlLen{color:var(--gold)}
+.kbd-hint{font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+@media (max-width:560px){h1{font-size:1rem;letter-spacing:.18em}.sub{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Video &middot; GIF Conversion Console</h1>
+<div class="sub">Terran Cinematic Relay</div>
+</header>
+
+<section class="panel">
+<div class="ph"><b>01</b> Source Footage</div>
+<label>Select video<input type="file" id="file" accept="video/*"></label>
+<div class="viewport">
+<video id="video" controls preload="auto" hidden></video>
+<div class="empty" id="empty">No footage loaded</div>
+</div>
+<div class="timeline" id="timeline" hidden>
+<div class="tl-track" id="tlTrack">
+<div class="tl-range" id="tlRange"></div>
+<div class="tl-head" id="tlHead"></div>
+<div class="tl-handle" id="hStart" data-h="start"></div>
+<div class="tl-handle" id="hEnd" data-h="end"></div>
+</div>
+<div class="tl-times"><span id="tlStartLbl">0.00s</span><span id="tlLen">clip 0.00s</span><span id="tlEndLbl">0.00s</span></div>
+<div class="actions"><button class="secondary" id="playClip">Preview clip</button><span class="kbd-hint">Drag the gold handles to clip</span></div>
+</div>
+<div class="actions">
+<button class="secondary" id="setStart" disabled>Set start to playhead</button>
+<button class="secondary" id="setEnd" disabled>Set end to playhead</button>
+<span id="info"></span>
+</div>
+</section>
+
+<section class="panel">
+<div class="ph"><b>02</b> Export Parameters</div>
+<div class="row">
+<label>Start point (s)<input type="number" id="start" min="0" step="0.1" value="0"></label>
+<label>End point (s)<input type="number" id="end" min="0" step="0.1" value="0"></label>
+<label><span>Frame rate &middot; <span id="fpsVal">12</span> fps</span><input type="range" id="fps" min="2" max="30" value="12"></label>
+<label>Resolution width (px)<input type="number" id="width" min="32" max="1280" step="1" value="480"></label>
+</div>
+</section>
+
+<section class="panel">
+<div class="ph"><b>03</b> Compile</div>
+<div class="actions">
+<button id="make" disabled>Create GIF<span class="kbd">G</span></button>
+<span class="log" id="status">Awaiting orders</span>
+</div>
+<div class="bar"><div id="bar"></div></div>
+</section>
+
+<section class="panel" id="resultPanel" hidden>
+<div class="banner">Mission complete</div>
+<img id="out" alt="Generated GIF">
+<div class="actions">
+<button id="download">Download GIF</button>
+<span id="size"></span>
+</div>
+</section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const els = {
+  file: $('file'), video: $('video'), empty: $('empty'), start: $('start'), end: $('end'),
+  fps: $('fps'), fpsVal: $('fpsVal'), width: $('width'), make: $('make'),
+  setStart: $('setStart'), setEnd: $('setEnd'), status: $('status'),
+  bar: $('bar'), info: $('info'), result: $('resultPanel'), out: $('out'),
+  download: $('download'), size: $('size')
+};
+
+const MAX_FRAMES = 400;
+let objectUrl = null, resultUrl = null, busy = false, sourceName = 'animation', lastBlob = null, downloadsApi = null;
+
+els.fps.addEventListener('input', () => { els.fpsVal.textContent = els.fps.value; });
+
+els.file.addEventListener('change', () => {
+  const f = els.file.files[0];
+  if (!f) return;
+  if (objectUrl) URL.revokeObjectURL(objectUrl);
+  objectUrl = URL.createObjectURL(f);
+  sourceName = f.name.replace(/\.[^.]+$/, '') || 'animation';
+  els.video.src = objectUrl;
+  els.video.hidden = false;
+  els.empty.classList.add('hide');
+  els.make.disabled = true;
+  els.setStart.disabled = true;
+  els.setEnd.disabled = true;
+  els.status.textContent = 'Loading footage...';
+});
+
+els.video.addEventListener('loadedmetadata', () => {
+  const d = els.video.duration;
+  els.start.value = '0';
+  els.end.value = d.toFixed(2);
+  els.width.value = Math.min(480, els.video.videoWidth) || 480;
+  els.info.textContent = `${els.video.videoWidth}x${els.video.videoHeight} · ${d.toFixed(1)} s`;
+  els.make.disabled = false;
+  els.setStart.disabled = false;
+  els.setEnd.disabled = false;
+  els.status.textContent = 'Footage locked. Set parameters.';
+  $('timeline').hidden = false;
+  syncTimeline();
+});
+
+els.video.addEventListener('error', () => {
+  els.status.textContent = 'Unsupported footage. Use MP4 or WebM.';
+  els.make.disabled = true;
+});
+
+els.setStart.addEventListener('click', () => { els.start.value = els.video.currentTime.toFixed(2); });
+els.setEnd.addEventListener('click', () => { els.end.value = els.video.currentTime.toFixed(2); });
+
+function readSettings() {
+  const duration = els.video.duration;
+  const start = Math.max(0, Number(els.start.value) || 0);
+  const end = Math.min(duration, Number(els.end.value) || duration);
+  const fps = Number(els.fps.value);
+  const width = Math.max(32, Math.min(1280, Math.round(Number(els.width.value) || 480)));
+  if (!(end > start)) throw new Error('Invalid range: end must follow start.');
+  const frameCount = Math.max(1, Math.floor((end - start) * fps));
+  if (frameCount > MAX_FRAMES) throw new Error(`Frame budget exceeded: ${frameCount} / ${MAX_FRAMES}. Shorten the clip or lower the frame rate.`);
+  return { start, end, fps, width, frameCount };
+}
+
+const tick = () => new Promise(r => setTimeout(r, 0));
+
+function seekTo(video, t) {
+  return new Promise(resolve => {
+    if (Math.abs(video.currentTime - t) < 0.0005) { resolve(); return; }
+    const done = () => { video.removeEventListener('seeked', done); resolve(); };
+    video.addEventListener('seeked', done);
+    video.currentTime = t;
+  });
+}
+
+async function extractFrames(s, onProgress) {
+  const v = els.video;
+  const w = s.width;
+  const h = Math.max(1, Math.round(w * v.videoHeight / v.videoWidth));
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const frames = [];
+  const hist = new Uint32Array(32768);
+  v.pause();
+  for (let i = 0; i < s.frameCount; i++) {
+    const t = Math.min(s.start + i / s.fps, v.duration - 0.01);
+    await seekTo(v, t);
+    ctx.drawImage(v, 0, 0, w, h);
+    const data = ctx.getImageData(0, 0, w, h).data;
+    const keys = new Uint16Array(w * h);
+    for (let p = 0, q = 0; p < data.length; p += 4, q++) {
+      const k = ((data[p] >> 3) << 10) | ((data[p + 1] >> 3) << 5) | (data[p + 2] >> 3);
+      keys[q] = k;
+      hist[k]++;
+    }
+    frames.push(keys);
+    onProgress((i + 1) / s.frameCount);
+  }
+  return { frames, hist, w, h };
+}
+
+function buildPalette(hist) {
+  const chan = (k, a) => a === 0 ? (k >> 10) & 31 : a === 1 ? (k >> 5) & 31 : k & 31;
+  const stats = items => {
+    const mins = [31, 31, 31], maxs = [0, 0, 0];
+    let w = 0;
+    for (const k of items) {
+      w += hist[k];
+      for (let a = 0; a < 3; a++) {
+        const v = chan(k, a);
+        if (v < mins[a]) mins[a] = v;
+        if (v > maxs[a]) maxs[a] = v;
+      }
+    }
+    const spans = [maxs[0] - mins[0], maxs[1] - mins[1], maxs[2] - mins[2]];
+    const axis = spans.indexOf(Math.max(...spans));
+    return { w, axis, span: spans[axis] };
+  };
+
+  const items = [];
+  for (let k = 0; k < 32768; k++) if (hist[k]) items.push(k);
+  let list = [{ items, ...stats(items) }];
+
+  while (list.length < 256) {
+    let bi = -1, best = -1;
+    list.forEach((b, i) => { if (b.span > 0 && b.w > best) { best = b.w; bi = i; } });
+    if (bi < 0) break;
+    const b = list[bi];
+    b.items.sort((x, y) => chan(x, b.axis) - chan(y, b.axis));
+    const half = b.w / 2;
+    let acc = 0, cut = 1;
+    for (let i = 0; i < b.items.length - 1; i++) {
+      acc += hist[b.items[i]];
+      cut = i + 1;
+      if (acc >= half) break;
+    }
+    const left = b.items.slice(0, cut), right = b.items.slice(cut);
+    list.splice(bi, 1, { items: left, ...stats(left) }, { items: right, ...stats(right) });
+  }
+
+  const expand = v => { const x = Math.round(v); return (x << 3) | (x >> 2); };
+  const pal = new Uint8Array(768);
+  list.forEach((b, i) => {
+    let r = 0, g = 0, bl = 0, w = 0;
+    for (const k of b.items) {
+      const c = hist[k];
+      w += c;
+      r += c * chan(k, 0);
+      g += c * chan(k, 1);
+      bl += c * chan(k, 2);
+    }
+    pal[i * 3] = expand(r / w);
+    pal[i * 3 + 1] = expand(g / w);
+    pal[i * 3 + 2] = expand(bl / w);
+  });
+  return { pal, count: list.length };
+}
+
+function indexFrames(frames, pal, count) {
+  const cache = new Int16Array(32768).fill(-1);
+  const pr = new Int32Array(count), pg = new Int32Array(count), pb = new Int32Array(count);
+  for (let i = 0; i < count; i++) {
+    pr[i] = pal[i * 3];
+    pg[i] = pal[i * 3 + 1];
+    pb[i] = pal[i * 3 + 2];
+  }
+  const nearest = k => {
+    const r = (k >> 10) & 31, g = (k >> 5) & 31, b = k & 31;
+    const R = (r << 3) | (r >> 2), G = (g << 3) | (g >> 2), B = (b << 3) | (b >> 2);
+    let best = 0, bd = Infinity;
+    for (let i = 0; i < count; i++) {
+      const dr = pr[i] - R, dg = pg[i] - G, db = pb[i] - B;
+      const d = dr * dr + dg * dg + db * db;
+      if (d < bd) { bd = d; best = i; }
+    }
+    return best;
+  };
+  return frames.map(keys => {
+    const out = new Uint8Array(keys.length);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      let x = cache[k];
+      if (x < 0) { x = nearest(k); cache[k] = x; }
+      out[i] = x;
+    }
+    return out;
+  });
+}
+
+const dict = new Int32Array(4096 * 256);
+
+function lzw(index) {
+  const out = new Uint8Array(index.length * 2 + 4096);
+  let op = 0, cur = 0, bits = 0, codeSize = 9, next = 258;
+  const CLEAR = 256, EOI = 257;
+  dict.fill(-1);
+  const emit = code => {
+    cur |= code << bits;
+    bits += codeSize;
+    while (bits >= 8) {
+      out[op++] = cur & 255;
+      cur >>>= 8;
+      bits -= 8;
+    }
+  };
+  emit(CLEAR);
+  let prefix = index[0];
+  for (let i = 1; i < index.length; i++) {
+    const k = index[i];
+    const key = prefix * 256 + k;
+    const found = dict[key];
+    if (found >= 0) { prefix = found; continue; }
+    emit(prefix);
+    if (next < 4096) {
+      dict[key] = next++;
+      if (next > (1 << codeSize) && codeSize < 12) codeSize++;
+    } else {
+      emit(CLEAR);
+      dict.fill(-1);
+      next = 258;
+      codeSize = 9;
+    }
+    prefix = k;
+  }
+  emit(prefix);
+  emit(EOI);
+  if (bits > 0) out[op++] = cur & 255;
+  return out.subarray(0, op);
+}
+
+function lzwBlock(index) {
+  const packed = lzw(index);
+  const n = packed.length;
+  const out = new Uint8Array(1 + n + Math.ceil(n / 255) + 1);
+  out[0] = 8;
+  let p = 1;
+  for (let i = 0; i < n; i += 255) {
+    const len = Math.min(255, n - i);
+    out[p++] = len;
+    out.set(packed.subarray(i, i + len), p);
+    p += len;
+  }
+  out[p] = 0;
+  return out;
+}
+
+function encodeGif(indexed, w, h, pal, fps) {
+  const parts = [];
+  let small = [];
+  const commit = () => {
+    if (small.length) { parts.push(Uint8Array.from(small)); small = []; }
+  };
+  const u16 = v => small.push(v & 255, (v >> 8) & 255);
+  const ascii = s => { for (const c of s) small.push(c.charCodeAt(0)); };
+
+  ascii('GIF89a');
+  u16(w);
+  u16(h);
+  small.push(0xF7, 0, 0);
+  for (let i = 0; i < 768; i++) small.push(pal[i]);
+  small.push(0x21, 0xFF, 0x0B);
+  ascii('NETSCAPE2.0');
+  small.push(0x03, 0x01, 0x00, 0x00, 0x00);
+
+  for (let f = 0; f < indexed.length; f++) {
+    const delay = Math.max(1, Math.round((f + 1) * 100 / fps) - Math.round(f * 100 / fps));
+    small.push(0x21, 0xF9, 0x04, 0x00);
+    u16(delay);
+    small.push(0x00, 0x00);
+    small.push(0x2C);
+    u16(0);
+    u16(0);
+    u16(w);
+    u16(h);
+    small.push(0x00);
+    commit();
+    parts.push(lzwBlock(indexed[f]));
+  }
+
+  small.push(0x3B);
+  commit();
+  return new Blob(parts, { type: 'image/gif' });
+}
+
+function setProgress(fraction, message) {
+  els.bar.style.width = `${Math.round(fraction * 100)}%`;
+  els.status.textContent = message;
+}
+
+async function compile() {
+  if (busy || els.make.disabled) return;
+  let s;
+  try { s = readSettings(); } catch (e) { els.status.textContent = e.message; return; }
+  busy = true;
+  els.make.disabled = true;
+  els.result.hidden = true;
+  try {
+    setProgress(0, 'Capturing frames...');
+    const { frames, hist, w, h } = await extractFrames(s, f => setProgress(f * 0.5, `Capturing frames... ${Math.round(f * 100)}%`));
+    setProgress(0.5, 'Building palette...');
+    await tick();
+    const { pal, count } = buildPalette(hist);
+    setProgress(0.6, 'Mapping colours...');
+    await tick();
+    const indexed = indexFrames(frames, pal, count);
+    setProgress(0.8, 'Encoding GIF...');
+    await tick();
+    const blob = encodeGif(indexed, w, h, pal, s.fps);
+    if (resultUrl) URL.revokeObjectURL(resultUrl);
+    lastBlob = blob;
+    resultUrl = URL.createObjectURL(blob);
+    els.out.src = resultUrl;
+    els.size.textContent = `${s.frameCount} frames · ${w}x${h} · ${(blob.size / 1024).toFixed(0)} KB`;
+    els.result.hidden = false;
+    setProgress(1, 'Compilation complete.');
+  } catch (e) {
+    els.status.textContent = 'Compilation failed: ' + e.message;
+    els.bar.style.width = '0';
+  } finally {
+    busy = false;
+    els.make.disabled = false;
+  }
+}
+
+els.make.addEventListener('click', compile);
+
+document.addEventListener('keydown', e => {
+  if (e.key.toLowerCase() !== 'g' || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.matches('input, textarea')) return;
+  compile();
+});
+
+const tlTrack = $('tlTrack'), tlRange = $('tlRange'), tlHead = $('tlHead'), hStart = $('hStart'), hEnd = $('hEnd');
+let dragging = null, previewing = false;
+
+function clipBounds() {
+  const d = els.video.duration || 0;
+  const s = Math.min(Math.max(0, Number(els.start.value) || 0), d);
+  const e = Math.min(Math.max(0, Number(els.end.value) || d), d);
+  return { s, e, d };
+}
+
+function syncTimeline() {
+  const d = els.video.duration;
+  if (!d) return;
+  const { s, e } = clipBounds();
+  const ps = s / d * 100, pe = e / d * 100;
+  tlRange.style.left = ps + '%';
+  tlRange.style.width = Math.max(0, pe - ps) + '%';
+  hStart.style.left = ps + '%';
+  hEnd.style.left = pe + '%';
+  $('tlStartLbl').textContent = s.toFixed(2) + 's';
+  $('tlEndLbl').textContent = e.toFixed(2) + 's';
+  $('tlLen').textContent = 'clip ' + Math.max(0, e - s).toFixed(2) + 's';
+}
+
+function syncHead() {
+  const d = els.video.duration;
+  if (!d) return;
+  tlHead.style.left = (els.video.currentTime / d * 100) + '%';
+}
+
+els.video.addEventListener('timeupdate', () => {
+  syncHead();
+  if (previewing && els.video.currentTime >= clipBounds().e) {
+    els.video.pause();
+    previewing = false;
+  }
+});
+
+els.start.addEventListener('input', syncTimeline);
+els.end.addEventListener('input', syncTimeline);
+els.setStart.addEventListener('click', syncTimeline);
+els.setEnd.addEventListener('click', syncTimeline);
+
+const timeAt = ev => {
+  const r = tlTrack.getBoundingClientRect();
+  const x = Math.min(Math.max(ev.clientX - r.left, 0), r.width);
+  return x / r.width * els.video.duration;
+};
+
+function moveHandle(t) {
+  const d = els.video.duration;
+  const min = 0.1;
+  let { s, e } = clipBounds();
+  if (dragging === 'start') s = Math.min(Math.max(0, t), e - min);
+  else e = Math.max(Math.min(d, t), s + min);
+  els.start.value = s.toFixed(2);
+  els.end.value = e.toFixed(2);
+  syncTimeline();
+}
+
+tlTrack.addEventListener('pointerdown', ev => {
+  if (!els.video.duration) return;
+  const t = timeAt(ev);
+  const { s, e } = clipBounds();
+  dragging = ev.target.dataset.h || (Math.abs(t - s) <= Math.abs(t - e) ? 'start' : 'end');
+  tlTrack.setPointerCapture(ev.pointerId);
+  moveHandle(t);
+});
+
+tlTrack.addEventListener('pointermove', ev => {
+  if (dragging) moveHandle(timeAt(ev));
+});
+
+const stopDrag = () => { dragging = null; };
+tlTrack.addEventListener('pointerup', stopDrag);
+tlTrack.addEventListener('pointercancel', stopDrag);
+
+$('playClip').addEventListener('click', () => {
+  const { s } = clipBounds();
+  els.video.currentTime = s;
+  previewing = true;
+  els.video.play();
+});
+
+(async () => {
+  try { downloadsApi = window.claude ? await window.claude.use('downloads') : null; } catch (e) { downloadsApi = null; }
+  if (!downloadsApi) els.download.hidden = true;
+})();
+
+els.download.addEventListener('click', async () => {
+  if (!lastBlob || !downloadsApi) return;
+  try {
+    await downloadsApi.save({ filename: `${sourceName}.gif`, data: lastBlob });
+    els.status.textContent = 'Transfer confirmed.';
+  } catch (e) {
+    els.status.textContent = e && e.code === 'declined' ? 'Transfer cancelled.' : 'Transfer failed in this view.';
+  }
+});
+</script>
+</body>
+</html>
