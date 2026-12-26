@@ -104,6 +104,7 @@ img#out{display:block;max-width:100%;margin:0 auto;border:1px solid var(--cy2);b
 <label>End point (s)<input type="number" id="end" min="0" step="0.1" value="0"></label>
 <label><span>Frame rate &middot; <span id="fpsVal">12</span> fps</span><input type="range" id="fps" min="2" max="30" value="12"></label>
 <label>Resolution width (px)<input type="number" id="width" min="32" max="1280" step="1" value="480"></label>
+<label>Loop blend (frames, 0 = off)<input type="number" id="blend" min="0" max="60" step="1" value="0"></label>
 </div>
 </section>
 
@@ -133,7 +134,7 @@ const els = {
   fps: $('fps'), fpsVal: $('fpsVal'), width: $('width'), make: $('make'),
   setStart: $('setStart'), setEnd: $('setEnd'), status: $('status'),
   bar: $('bar'), info: $('info'), result: $('resultPanel'), out: $('out'),
-  download: $('download'), size: $('size')
+  download: $('download'), size: $('size'), blend: $('blend')
 };
 
 const MAX_FRAMES = 400;
@@ -203,7 +204,8 @@ function readSettings() {
   if (!(end > start)) throw new Error('Invalid range: end must follow start.');
   const frameCount = Math.max(1, Math.floor((end - start) * fps));
   if (frameCount > MAX_FRAMES) throw new Error(`Frame budget exceeded: ${frameCount} / ${MAX_FRAMES}. Shorten the clip or lower the frame rate.`);
-  return { start, end, fps, width, frameCount };
+  const blend = Math.max(0, Math.min(60, Math.round(Number(els.blend.value) || 0)));
+  return { start, end, fps, width, frameCount, blend };
 }
 
 const tick = () => new Promise(r => setTimeout(r, 0));
@@ -433,6 +435,30 @@ function setProgress(fraction, message) {
   els.status.textContent = message;
 }
 
+function blendLoop(frames, n) {
+  const count = frames.length;
+  const out = frames.slice(0, count - n);
+  for (let j = 0; j < n; j++) {
+    const a = frames[count - n + j], b = frames[j], t = (j + 1) / n;
+    const m = new Uint16Array(a.length);
+    for (let p = 0; p < a.length; p++) {
+      const ka = a[p], kb = b[p];
+      const r = Math.round(((ka >> 10) & 31) * (1 - t) + ((kb >> 10) & 31) * t);
+      const g = Math.round(((ka >> 5) & 31) * (1 - t) + ((kb >> 5) & 31) * t);
+      const bl = Math.round((ka & 31) * (1 - t) + (kb & 31) * t);
+      m[p] = (r << 10) | (g << 5) | bl;
+    }
+    out.push(m);
+  }
+  return out;
+}
+
+function histOf(frames) {
+  const hist = new Uint32Array(32768);
+  for (const keys of frames) for (let p = 0; p < keys.length; p++) hist[keys[p]]++;
+  return hist;
+}
+
 async function compile() {
   if (busy || els.make.disabled) return;
   let s;
@@ -442,7 +468,11 @@ async function compile() {
   els.result.hidden = true;
   try {
     setProgress(0, 'Capturing frames...');
-    const { frames, hist, w, h } = await extractFrames(s, f => setProgress(f * 0.5, `Capturing frames... ${Math.round(f * 100)}%`));
+    let { frames, hist, w, h } = await extractFrames(s, f => setProgress(f * 0.5, `Capturing frames... ${Math.round(f * 100)}%`));
+    if (s.blend > 0 && frames.length > 1) {
+      frames = blendLoop(frames, Math.min(s.blend, Math.floor(frames.length / 2)));
+      hist = histOf(frames);
+    }
     setProgress(0.5, 'Building palette...');
     await tick();
     const { pal, count } = buildPalette(hist);
