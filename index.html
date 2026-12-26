@@ -61,6 +61,8 @@ img#out{display:block;max-width:100%;margin:0 auto;border:1px solid var(--cy2);b
 .tl-times{display:flex;justify-content:space-between;font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
 #tlLen{color:var(--gold)}
 .kbd-hint{font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.viewport.over{outline:2px dashed var(--gold);outline-offset:-8px;box-shadow:0 0 30px #f2c14e55}
+.viewport.over .empty{color:var(--gold);border-color:var(--gold)}
 @media (max-width:560px){h1{font-size:1rem;letter-spacing:.18em}.sub{display:none}}
 </style>
 </head>
@@ -74,9 +76,9 @@ img#out{display:block;max-width:100%;margin:0 auto;border:1px solid var(--cy2);b
 <section class="panel">
 <div class="ph"><b>01</b> Source Footage</div>
 <label>Select video<input type="file" id="file" accept="video/*"></label>
-<div class="viewport">
+<div class="viewport" id="drop">
 <video id="video" controls preload="auto" hidden></video>
-<div class="empty" id="empty">No footage loaded</div>
+<div class="empty" id="empty">Drag a video file here, or use Select video above</div>
 </div>
 <div class="timeline" id="timeline" hidden>
 <div class="tl-track" id="tlTrack">
@@ -139,9 +141,9 @@ let objectUrl = null, resultUrl = null, busy = false, sourceName = 'animation', 
 
 els.fps.addEventListener('input', () => { els.fpsVal.textContent = els.fps.value; });
 
-els.file.addEventListener('change', () => {
-  const f = els.file.files[0];
+function loadFile(f) {
   if (!f) return;
+  if (f.type && !f.type.startsWith('video/')) { els.status.textContent = 'That is not a video file.'; return; }
   if (objectUrl) URL.revokeObjectURL(objectUrl);
   objectUrl = URL.createObjectURL(f);
   sourceName = f.name.replace(/\.[^.]+$/, '') || 'animation';
@@ -152,7 +154,23 @@ els.file.addEventListener('change', () => {
   els.setStart.disabled = true;
   els.setEnd.disabled = true;
   els.status.textContent = 'Loading footage...';
+}
+
+els.file.addEventListener('change', () => loadFile(els.file.files[0]));
+
+const drop = $('drop');
+let dragDepth = 0;
+drop.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; drop.classList.add('over'); });
+drop.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+drop.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) drop.classList.remove('over'); });
+drop.addEventListener('drop', e => {
+  e.preventDefault();
+  dragDepth = 0;
+  drop.classList.remove('over');
+  loadFile(e.dataTransfer.files[0]);
 });
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => e.preventDefault());
 
 els.video.addEventListener('loadedmetadata', () => {
   const d = els.video.duration;
